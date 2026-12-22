@@ -1,0 +1,85 @@
+
+name: Build OVO iOS
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install project dependencies
+        run: npm ci
+
+      - name: Install Capacitor
+        run: npm install --no-save @capacitor/core@7.4.4 @capacitor/cli@7.4.4 @capacitor/ios@7.4.4
+
+      - name: Build OVO
+        run: npm run build
+
+      - name: Prepare web files
+        run: |
+          mkdir -p www
+          rsync -a ./ www/ \
+            --exclude='.git' \
+            --exclude='node_modules' \
+            --exclude='src' \
+            --exclude='scripts' \
+            --exclude='server' \
+            --exclude='docs' \
+            --exclude='.github' \
+            --exclude='www' \
+            --exclude='ios' \
+            --exclude='package.json' \
+            --exclude='package-lock.json' \
+            --exclude='capacitor.config.json' \
+            --exclude='*.tar.gz' \
+            --exclude='*.zip'
+
+      - name: Create iOS project
+        run: npx cap add ios
+
+      - name: Sync iOS project
+        run: npx cap sync ios
+
+      - name: Set app display name
+        run: |
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 𝐔𝐰𝐔[𝐲𝐮𝐚𝐧]" ios/App/App/Info.plist
+
+      - name: Build iOS app
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/ios \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qr Uwu-yuan-unsigned.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Uwu-yuan-unsigned-IPA
+          path: Uwu-yuan-unsigned.ipa
+          retention-days: 7
