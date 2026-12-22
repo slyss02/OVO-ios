@@ -1,0 +1,70 @@
+
+workflows:
+  ovo_ios:
+    name: OVO iOS Build
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+
+    environment:
+      xcode: latest
+      node: 22
+
+    scripts:
+      - name: Install dependencies
+        script: npm ci
+
+      - name: Install Capacitor
+        script: npm install --no-save @capacitor/core@7.4.4 @capacitor/cli@7.4.4 @capacitor/ios@7.4.4
+
+      - name: Build OVO
+        script: npm run build
+
+      - name: Prepare web files
+        script: |
+          mkdir -p www
+          rsync -a ./ www/ \
+            --exclude='.git' \
+            --exclude='node_modules' \
+            --exclude='src' \
+            --exclude='scripts' \
+            --exclude='server' \
+            --exclude='docs' \
+            --exclude='.github' \
+            --exclude='www' \
+            --exclude='ios' \
+            --exclude='package.json' \
+            --exclude='package-lock.json' \
+            --exclude='capacitor.config.json' \
+            --exclude='*.tar.gz' \
+            --exclude='*.zip'
+
+      - name: Create iOS project
+        script: npx cap add ios
+
+      - name: Sync iOS project
+        script: npx cap sync ios
+
+      - name: Set app display name
+        script: |
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 𝐔𝐰𝐔[𝐲𝐮𝐚𝐧]" ios/App/App/Info.plist
+
+      - name: Build iOS app
+        script: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/ios \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package IPA
+        script: |
+          mkdir -p Payload
+          cp -R build/ios/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qr Uwu-yuan-unsigned.ipa Payload
+
+    artifacts:
+      - Uwu-yuan-unsigned.ipa
