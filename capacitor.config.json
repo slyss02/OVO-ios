@@ -1,0 +1,11 @@
+{
+  "appId": "com.maimai.ovo",
+  "appName": "𝐔𝐰𝐔[𝐲𝐮𝐚𝐧]",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "ios": {
+    "contentInset": "automatic"
+  }
+}
